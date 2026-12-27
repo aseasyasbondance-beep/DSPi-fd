@@ -20,14 +20,19 @@ jobs:
       - name: Patch v1.1.7-beta3 to stream I2S pair 0 raw audio
         run: |
           python3 - <<'PY'
+          import re
           from pathlib import Path
 
           ap_path = Path("src/firmware/DSPi/audio_pipeline.c")
           ap = ap_path.read_text()
-          target_call = "loopback_push_slot0(slot_stage[0], sample_count);"
-          assert target_call in ap, "loopback_push_slot0 call not found in audio_pipeline.c"
-          ap = ap.replace(target_call, "/* slot 0 tap moved to i2s_input.c */", 1)
-          ap_path.write_text(ap)
+          ap_new, count = re.subn(
+              r"loopback_push_slot0\s*\([^;]*\)\s*;",
+              "/* slot 0 tap moved to i2s_input.c */",
+              ap,
+              count=1,
+          )
+          assert count == 1, "loopback_push_slot0 call not found in audio_pipeline.c"
+          ap_path.write_text(ap_new)
 
           i2s_path = Path("src/firmware/DSPi/i2s_input.c")
           i2s = i2s_path.read_text()
