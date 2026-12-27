@@ -48,6 +48,7 @@ jobs:
           cmake -S src/firmware -B build-rp2350-loopback -G Ninja \
             -DPICO_PLATFORM=rp2350-arm-s \
             -DPICO_BOARD=pico2 \
+            -DDSPI_RADIO=OFF \
             -DDSPI_LOOPBACK=ON
           cmake --build build-rp2350-loopback -j
 
