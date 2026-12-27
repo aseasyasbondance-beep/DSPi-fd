@@ -1354,13 +1354,10 @@ void __no_inline_not_in_flash_func(process_input_block)(uint32_t sample_count) {
 #endif
 
 #ifdef DSPI_LOOPBACK
-    // Loopback capture tap (debug build): copy slot 0's finalized, interleaved
-    // 24-bit output into the capture ring.  By here slot 0 is fully written for
-    // every pipeline variant, including the silence (memset) branch.  Gated on
-    // admission like every output, so the capture holds exactly what slot 0 plays.
-    if (rings_admit) {
-        loopback_push_slot0(slot_stage[0], sample_count);
-    }
+    // Output slot 0 tap disabled (pair 0 raw capture is pushed in i2s_input.c)
+    // if (rings_admit) {
+    //     loopback_push_slot0(slot_stage[0], sample_count);
+    // }
 #endif
 
     // rings_admit was decided at the top of this function, before the PDM
