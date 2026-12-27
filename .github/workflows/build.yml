@@ -1,0 +1,42 @@
+name: Build DSPi RP2350 (I2S1 USB IN)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build tools and Arm toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib python3 git
+
+      - name: Clone Pico SDK and pico-extras
+        run: |
+          git clone --depth 1 --recurse-submodules https://github.com ${{ github.workspace }}/pico-sdk
+          git clone --depth 1 --recurse-submodules https://github.com ${{ github.workspace }}/pico-extras
+
+      - name: Configure and build (RP2350)
+        env:
+          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
+          PICO_EXTRAS_PATH: ${{ github.workspace }}/pico-extras
+        run: |
+          cmake -S firmware -B build-rp2350-loopback -G Ninja \
+            -DPICO_PLATFORM=rp2350-arm-s \
+            -DPICO_BOARD=pico2 \
+            -DDSPI_LOOPBACK=ON
+          cmake --build build-rp2350-loopback -j
+
+      - name: Upload UF2 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DSPi-RP2350-i2s1-in
+          path: build-rp2350-loopback/DSPi/DSPi.uf2
