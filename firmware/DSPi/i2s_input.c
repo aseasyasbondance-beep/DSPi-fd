@@ -703,12 +703,22 @@ uint32_t i2s_input_poll(void) {
 #endif
 
         uint32_t idx = pr->rd_word;
-        for (uint32_t i = 0; i < frames; i++) {
+#ifdef DSPI_LOOPBACK
+        int32_t lb_pair0[192 * 2];
+#endif
+         for (uint32_t i = 0; i < frames; i++) {
             // 24-bit audio in bits [31:8]; mask the don't-care low byte.
             int32_t raw_l = (int32_t)(pr->ring[idx] & 0xFFFFFF00u);
             idx = (idx + 1u) % I2S_RX_RING_WORDS;
             int32_t raw_r = (int32_t)(pr->ring[idx] & 0xFFFFFF00u);
             idx = (idx + 1u) % I2S_RX_RING_WORDS;
+
+#ifdef DSPI_LOOPBACK
+            if (p == 0) {
+                lb_pair0[i * 2u]      = raw_l >> 8;
+                lb_pair0[i * 2u + 1u] = raw_r >> 8;
+            }
+#endif
 
 #if PICO_RP2350
             out_l[i] = (float)raw_l * inv_2147483648 * preamp_l;
@@ -720,6 +730,11 @@ uint32_t i2s_input_poll(void) {
             out_r[i] = fast_mul_q28(raw_r >> 2, preamp_r);
 #endif
         }
+#ifdef DSPI_LOOPBACK
+        if (p == 0) {
+            loopback_push_slot0(lb_pair0, frames);
+        }
+#endif
         pr->rd_word = idx;
     }
 
