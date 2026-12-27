@@ -45,6 +45,10 @@
  * swap channels.
  */
 
+#ifdef DSPI_LOOPBACK
+#include "loopback.h"
+#endif
+
 #include "i2s_input.h"
 #include "audio_input.h"
 #include "audio_pipeline.h"
