@@ -18,6 +18,7 @@ jobs:
       - name: Checkout v1.1.7-beta3 base
         uses: actions/checkout@v5
         with:
+          repository: WeebLabs/DSPi
           ref: v1.1.7-beta3
           path: src
           submodules: recursive
