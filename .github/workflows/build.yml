@@ -27,7 +27,7 @@ jobs:
           ap = ap_path.read_text()
           ap_new, count = re.subn(
               r"loopback_push_slot0\s*\([^;]*\)\s*;",
-              "/* slot 0 tap moved to i2s_input.c */",
+              "(void)0;",
               ap,
               count=1,
           )
