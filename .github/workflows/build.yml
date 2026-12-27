@@ -9,12 +9,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout main (edited files)
-        uses: actions/checkout@v5
-        with:
-          path: edited
-          submodules: recursive
-
       - name: Checkout v1.1.7-beta3 base
         uses: actions/checkout@v5
         with:
@@ -23,10 +17,60 @@ jobs:
           path: src
           submodules: recursive
 
-      - name: Apply edited i2s_input.c and audio_pipeline.c
+      - name: Patch v1.1.7-beta3 to stream I2S pair 0 raw audio
         run: |
-          cp edited/firmware/DSPi/i2s_input.c src/firmware/DSPi/i2s_input.c
-          cp edited/firmware/DSPi/audio_pipeline.c src/firmware/DSPi/audio_pipeline.c
+          python3 - <<'PY'
+          from pathlib import Path
+
+          ap_path = Path("src/firmware/DSPi/audio_pipeline.c")
+          ap = ap_path.read_text()
+          target_call = "loopback_push_slot0(slot_stage[0], sample_count);"
+          assert target_call in ap, "loopback_push_slot0 call not found in audio_pipeline.c"
+          ap = ap.replace(target_call, "/* slot 0 tap moved to i2s_input.c */", 1)
+          ap_path.write_text(ap)
+
+          i2s_path = Path("src/firmware/DSPi/i2s_input.c")
+          i2s = i2s_path.read_text()
+          inc_anchor = '#include "i2s_input.h"\n'
+          assert inc_anchor in i2s, "i2s_input.h include not found"
+          i2s = i2s.replace(
+              inc_anchor,
+              inc_anchor + '#ifdef DSPI_LOOPBACK\n#include "loopback.h"\n#endif\n',
+              1,
+          )
+
+          loop_start = "        uint32_t idx = pr->rd_word;\n"
+          assert loop_start in i2s, "rd_word anchor not found"
+          i2s = i2s.replace(
+              loop_start,
+              loop_start + "#ifdef DSPI_LOOPBACK\n        int32_t lb_pair0[192 * 2];\n#endif\n",
+              1,
+          )
+
+          sample_anchor = "            idx = (idx + 1u) % I2S_RX_RING_WORDS;\n"
+          first = i2s.find(sample_anchor)
+          second = i2s.find(sample_anchor, first + len(sample_anchor))
+          assert second != -1, "second ring increment not found"
+          insert_pos = second + len(sample_anchor)
+          push_sample = (
+              "#ifdef DSPI_LOOPBACK\n"
+              "            if (p == 0) {\n"
+              "                lb_pair0[i * 2u]      = raw_l >> 8;\n"
+              "                lb_pair0[i * 2u + 1u] = raw_r >> 8;\n"
+              "            }\n"
+              "#endif\n"
+          )
+          i2s = i2s[:insert_pos] + push_sample + i2s[insert_pos:]
+
+          end_anchor = "        pr->rd_word = idx;\n"
+          assert end_anchor in i2s, "rd_word update not found"
+          i2s = i2s.replace(
+              end_anchor,
+              "#ifdef DSPI_LOOPBACK\n        if (p == 0) loopback_push_slot0(lb_pair0, frames);\n#endif\n" + end_anchor,
+              1,
+          )
+          i2s_path.write_text(i2s)
+          PY
 
       - name: Install build tools and Arm toolchain
         run: |
