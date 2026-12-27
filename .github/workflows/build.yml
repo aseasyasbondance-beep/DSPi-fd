@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           submodules: recursive
 
@@ -20,9 +20,11 @@ jobs:
           sudo apt-get install -y cmake ninja-build gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib python3 git
 
       - name: Clone Pico SDK and pico-extras
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git clone --depth 1 --recurse-submodules https://github.com ${{ github.workspace }}/pico-sdk
-          git clone --depth 1 --recurse-submodules https://github.com ${{ github.workspace }}/pico-extras
+          gh repo clone raspberrypi/pico-sdk "${{ github.workspace }}/pico-sdk" -- --depth 1 --recurse-submodules
+          gh repo clone raspberrypi/pico-extras "${{ github.workspace }}/pico-extras" -- --depth 1 --recurse-submodules
 
       - name: Configure and build (RP2350)
         env:
@@ -36,7 +38,7 @@ jobs:
           cmake --build build-rp2350-loopback -j
 
       - name: Upload UF2 artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: DSPi-RP2350-i2s1-in
           path: build-rp2350-loopback/DSPi/DSPi.uf2
