@@ -9,10 +9,23 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout main (edited files)
         uses: actions/checkout@v5
         with:
+          path: edited
           submodules: recursive
+
+      - name: Checkout v1.1.7-beta3 base
+        uses: actions/checkout@v5
+        with:
+          ref: v1.1.7-beta3
+          path: src
+          submodules: recursive
+
+      - name: Apply edited i2s_input.c and audio_pipeline.c
+        run: |
+          cp edited/firmware/DSPi/i2s_input.c src/firmware/DSPi/i2s_input.c
+          cp edited/firmware/DSPi/audio_pipeline.c src/firmware/DSPi/audio_pipeline.c
 
       - name: Install build tools and Arm toolchain
         run: |
@@ -31,7 +44,7 @@ jobs:
           PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
           PICO_EXTRAS_PATH: ${{ github.workspace }}/pico-extras
         run: |
-          cmake -S firmware -B build-rp2350-loopback -G Ninja \
+          cmake -S src/firmware -B build-rp2350-loopback -G Ninja \
             -DPICO_PLATFORM=rp2350-arm-s \
             -DPICO_BOARD=pico2 \
             -DDSPI_LOOPBACK=ON
