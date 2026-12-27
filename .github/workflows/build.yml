@@ -29,9 +29,10 @@ jobs:
               r"loopback_push_slot0\s*\([^;]*\)\s*;",
               "(void)0;",
               ap,
-              count=1,
+              count=0,
           )
-          assert count == 1, "loopback_push_slot0 call not found in audio_pipeline.c"
+          print(f"Replaced {count} loopback_push_slot0 call(s) in audio_pipeline.c")
+          assert count >= 1, "loopback_push_slot0 call not found in audio_pipeline.c"
           ap_path.write_text(ap_new)
 
           i2s_path = Path("src/firmware/DSPi/i2s_input.c")
